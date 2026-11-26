@@ -280,6 +280,29 @@ type VoiceState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'error';
     :host-context([data-theme="light"]) .ctrl-btn:hover:not(:disabled) {
       background: #eef2ff; color: #4f46e5;
     }
+
+    /* Mobile responsiveness */
+    @media (max-width: 768px) {
+      .voice-dashboard-container {
+        padding: 1rem 0.85rem;
+        overflow-y: auto;
+        justify-content: flex-start;
+        gap: 1rem;
+      }
+      .info-header { margin-bottom: 0.25rem; }
+      .info-header h2 { font-size: 1.05rem; }
+      .info-header p { font-size: 0.78rem; }
+      .interactive-area { flex: none; padding: 1rem 0 0.25rem; }
+      .voice-btn { width: 84px; height: 84px; margin-bottom: 1.25rem; }
+      .glow-ring { width: 120px; height: 120px; }
+      .glow-ring.listening { width: 150px; height: 150px; }
+      .glow-ring.speaking { width: 145px; height: 145px; }
+      .visualizer-bars { top: 4%; }
+      .status-box { min-height: 70px; width: 100%; }
+      .reply-preview { max-height: 170px; }
+      .dashboard-controls { gap: 0.5rem; margin-top: 0.25rem; padding-bottom: 0.5rem; }
+      .ctrl-btn { padding: 0.55rem 0.85rem; font-size: 0.76rem; min-height: 42px; }
+    }
   `]
 })
 export class VoiceDashboardComponent implements OnInit, OnDestroy {

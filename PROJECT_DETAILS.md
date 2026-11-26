@@ -83,6 +83,7 @@ Defined in `nec-backend-spring/src/main/resources/db/migration/V1__init_schema.s
   - `AuthService` (`auth.service.ts`) decodes JWT `exp` claims and clears expired tokens automatically.
   - `jwtInterceptor` (`jwt.interceptor.ts`) attaches `Bearer <token>` headers and automatically logs out / redirects to `/auth` on `401` responses.
 - **Dark & Light Theme:** `ThemeService` (`theme.service.ts`) defaults to Dark Mode and supports toggling to Light Mode (persisted in `localStorage` under `nec_theme`), styled via CSS variables in `styles.css` and component `:host-context([data-theme="light"])` rules.
+- **Mobile-Responsive Layout:** Uses `100dvh` viewport sizing, `viewport-fit=cover` safe-area support, a bottom mobile navigation bar in `MainLayoutComponent` (`<= 768px`), responsive Voice Dashboard/Chat/FAQ/Auth spacing with `16px` mobile inputs (preventing iOS zoom), and stacked scrollable panels/tables in `AdminComponent`.
 
 ### B. Hybrid AI & RAG Pipeline (`nec-backend-ai`)
 1. **3-Tier Local FAQ Matcher (`services/faq_matcher.py`):**

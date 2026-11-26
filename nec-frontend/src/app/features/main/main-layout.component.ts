@@ -145,7 +145,7 @@ type Tab = 'dashboard' | 'chat' | 'tools' | 'contact' | 'faqs';
   `,
   styles: [`
     .app-shell {
-      display: flex; height: 100vh; overflow: hidden;
+      display: flex; height: 100vh; height: 100dvh; overflow: hidden;
       background: radial-gradient(ellipse at 10% 80%, #1e1b4b 0%, #0f172a 50%, #0d1117 100%);
       position: relative;
     }
@@ -234,17 +234,44 @@ type Tab = 'dashboard' | 'chat' | 'tools' | 'contact' | 'faqs';
 
     /* Responsiveness for mobile and tablets */
     @media (max-width: 768px) {
+      .app-shell { flex-direction: column-reverse; }
       .sidebar {
-        width: 60px !important;
-        min-width: 60px !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        flex-direction: row;
+        align-items: center;
+        border-right: none;
+        border-top: 1px solid rgba(99,102,241,0.18);
+        padding-bottom: env(safe-area-inset-bottom);
       }
-      .sidebar .logo-area { display: none; }
-      .collapse-btn { display: none !important; }
-      .sidebar-top { justify-content: center; padding: 1rem 0; }
+      .sidebar-top { display: none; }
+      .nav-items {
+        flex: 1;
+        flex-direction: row;
+        justify-content: space-around;
+        align-items: center;
+        padding: 0.3rem 0.2rem;
+        gap: 0.15rem;
+        overflow-x: auto;
+      }
       .nav-btn span { display: none !important; }
-      .nav-btn { justify-content: center; padding: 0.75rem; }
+      .nav-btn {
+        justify-content: center;
+        padding: 0.55rem 0.45rem;
+        min-height: 42px;
+        flex: 1;
+      }
       .user-pill { display: none !important; }
-      .sidebar-bottom { align-items: center; }
+      .sidebar-bottom {
+        flex-direction: row;
+        align-items: center;
+        padding: 0.3rem 0.35rem 0.3rem 0.25rem;
+        border-top: none;
+        border-left: 1px solid rgba(99,102,241,0.14);
+        flex-shrink: 0;
+      }
+      .top-bar { padding: 0.6rem 0.85rem; }
+      .active-tab-title { font-size: 0.78rem; }
     }
 
     /* Light Theme */

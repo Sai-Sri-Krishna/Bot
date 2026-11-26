@@ -672,6 +672,30 @@ interface AdminUserSummary {
     :host-context([data-theme="light"]) .kpi-val { color: #0f172a; }
     :host-context([data-theme="light"]) .bulk-del-btn { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; }
     :host-context([data-theme="light"]) .bulk-del-btn:hover { background: #fecaca; }
+
+    /* Mobile & Tablet responsiveness */
+    @media (max-width: 900px) {
+      .admin-shell { height: auto; min-height: 100dvh; overflow-y: auto; }
+      .admin-header { flex-direction: column; align-items: stretch; gap: 0.75rem; padding: 0.85rem 1rem; }
+      .header-left { justify-content: space-between; }
+      .admin-tabs { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 0.2rem; -webkit-overflow-scrolling: touch; }
+      .tab-pill { white-space: nowrap; flex-shrink: 0; }
+      .admin-body { flex-direction: column; overflow: visible; }
+      .form-panel {
+        width: 100%; min-width: 0; overflow: visible;
+        border-right: none; border-bottom: 1px solid rgba(99,102,241,0.12);
+        padding: 1rem;
+      }
+      .sessions-list-panel {
+        width: 100%; min-width: 0; max-height: 280px;
+        border-right: none; border-bottom: 1px solid rgba(99,102,241,0.12);
+        padding: 1rem;
+      }
+      .table-panel, .transcript-panel { overflow: visible; padding: 1rem; }
+      .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .faq-table { min-width: 560px; }
+      .form-group textarea, .form-group select, .search-input { font-size: 16px; }
+    }
   `]
 })
 export class AdminComponent implements OnInit {

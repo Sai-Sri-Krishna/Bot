@@ -191,9 +191,9 @@ import { SessionStateService } from '../../core/services/session-state.service';
 
     /* Toolbar */
     .chat-toolbar {
-      display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem;
       padding: 0.55rem 1rem; border-bottom: 1px solid rgba(99,102,241,0.1);
-      background: rgba(10,15,30,0.45);
+      background: rgba(10,15,30,0.45); flex-wrap: wrap;
     }
     .auto-lang-pill {
       font-size: 0.72rem; font-weight: 600; color: #94a3b8;
@@ -431,12 +431,16 @@ import { SessionStateService } from '../../core/services/session-state.service';
 
     /* Responsiveness for mobile and tablet views */
     @media (max-width: 768px) {
-      .bubble-group { max-width: 88% !important; }
-      .messages-area { padding: 0.8rem 0.6rem !important; gap: 0.85rem !important; }
+      .chat-toolbar { padding: 0.45rem 0.7rem; }
+      .auto-lang-pill { font-size: 0.68rem; padding: 0.2rem 0.6rem; }
+      .bubble-group { max-width: 86% !important; }
+      .messages-area { padding: 0.8rem 0.65rem !important; gap: 0.85rem !important; }
       .avatar { width: 1.9rem !important; height: 1.9rem !important; }
-      .input-section { padding: 0.5rem 0.6rem 0.7rem !important; }
-      .icon-btn { width: 2.3rem !important; height: 2.3rem !important; }
-      .text-input { padding: 0.6rem 0.8rem !important; font-size: 0.82rem !important; }
+      .quick-chips { padding: 0.4rem 0.65rem; }
+      .input-section { padding: 0.5rem 0.65rem 0.65rem !important; }
+      .icon-btn { width: 2.5rem !important; height: 2.5rem !important; }
+      .text-input { padding: 0.6rem 0.8rem !important; font-size: 16px !important; }
+      .msg-action-btn { width: 1.85rem; height: 1.85rem; }
     }
 
     /* Light Theme */

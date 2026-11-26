@@ -208,8 +208,10 @@ import { ThemeService } from '../../core/services/theme.service';
 
     /* Responsiveness for smaller screens */
     @media (max-width: 768px) {
-      .center-panel { padding: 170px 1rem 1.5rem; }
-      .auth-card { padding: 1.5rem 1.25rem; }
+      .center-panel { min-height: 100dvh; padding: clamp(130px, 24vh, 220px) 1rem 1.5rem; }
+      .auth-card { padding: 1.35rem 1.15rem; border-radius: 1.25rem; }
+      .input-wrap input { font-size: 16px; }
+      .auth-theme-btn { top: 0.85rem; right: 0.85rem; }
     }
 
     .auth-theme-btn {

@@ -165,6 +165,13 @@ import { SessionStateService } from '../../core/services/session-state.service';
     }
     :host-context([data-theme="light"]) .faq-question { color: #0f172a; }
     :host-context([data-theme="light"]) .faq-answer p { color: #334155; }
+
+    /* Mobile responsiveness */
+    @media (max-width: 768px) {
+      .faqs-wrapper { padding: 0.75rem; }
+      .search-input { font-size: 16px; padding: 0.65rem 0.75rem 0.65rem 2.25rem; }
+      .ask-btn { width: 2.25rem; height: 2.25rem; }
+    }
   `]
 })
 export class FaqsComponent implements OnInit {
