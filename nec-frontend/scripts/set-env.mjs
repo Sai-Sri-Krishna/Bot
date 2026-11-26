@@ -2,10 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 function normalizeUrl(raw) {
-  const val = (raw || '').trim().replace(/\/+$/, '');
+  let val = (raw || '').trim().replace(/\/+$/, '');
   if (!val) return '';
-  if (val.startsWith('http://') || val.startsWith('https://')) return val;
-  return `https://${val}`;
+  if (!val.startsWith('http://') && !val.startsWith('https://')) {
+    // Render Blueprint `property: host` yields service slug (e.g. "nec-backend-spring") without ".onrender.com"
+    if (!val.includes('.') && !val.startsWith('localhost')) {
+      val = `${val}.onrender.com`;
+    }
+    val = `https://${val}`;
+  }
+  return val;
 }
 
 const springBootUrl = normalizeUrl(process.env.SPRING_BOOT_URL);
