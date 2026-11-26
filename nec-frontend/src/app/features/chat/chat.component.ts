@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ChatService, Message, HistoryItem } from '../../core/services/chat.service';
 import { SpeechService } from '../../core/services/speech.service';
 import { AuthService } from '../../core/services/auth.service';
+import { SessionStateService } from '../../core/services/session-state.service';
 
 @Component({
   selector: 'app-chat',
@@ -11,6 +12,17 @@ import { AuthService } from '../../core/services/auth.service';
   imports: [CommonModule, FormsModule],
   template: `
     <div class="chat-wrapper">
+      <!-- Chat toolbar -->
+      <div class="chat-toolbar">
+        <span class="auto-lang-pill">Auto-language: English • తెలుగు • हिन्दी • 日本語</span>
+        <button id="chat-new-btn" class="new-chat-btn" (click)="resetChat()" title="Start a new conversation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+          </svg>
+          New Chat
+        </button>
+      </div>
+
       <!-- Messages area -->
       <div class="messages-area" #messagesArea>
         <div *ngFor="let msg of messages; trackBy: trackMsg"
@@ -20,7 +32,7 @@ import { AuthService } from '../../core/services/auth.service';
 
           <!-- AI Avatar -->
           <div class="avatar ai-avatar" *ngIf="msg.sender === 'assistant'">
-            <img src="nec_ai_avatar.png" alt="NEC AI" class="avatar-img"
+            <img src="/nec_ai_avatar.png?v=2" alt="NEC AI" class="avatar-img"
                  onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'"/>
             <div class="avatar-fallback" style="display:none">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -35,8 +47,25 @@ import { AuthService } from '../../core/services/auth.service';
                  [class.ai-bubble]="msg.sender === 'assistant'"
                  [class.speaking]="speakingMsgId === msg.id">
               <p>{{ msg.text }}</p>
-              <div class="source-tag" *ngIf="msg.source && msg.source !== 'welcome'">
-                <span [class]="'tag tag-' + msg.source">{{ sourceLabel(msg.source) }}</span>
+              <div class="bubble-footer" *ngIf="msg.sender === 'assistant'">
+                <div class="source-tag" *ngIf="msg.source && msg.source !== 'welcome'">
+                  <span [class]="'tag tag-' + msg.source">{{ sourceLabel(msg.source) }}</span>
+                </div>
+                <div class="msg-actions">
+                  <button class="msg-action-btn" (click)="replayMsg(msg)" title="Play voice">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                    </svg>
+                  </button>
+                  <button class="msg-action-btn" (click)="copyMsg(msg)" [title]="copiedId === msg.id ? 'Copied!' : 'Copy text'">
+                    <span *ngIf="copiedId === msg.id" class="copied-check">✓</span>
+                    <svg *ngIf="copiedId !== msg.id" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                    </svg>
+                  </button>
+                </div>
               </div>
             </div>
             <span class="timestamp">{{ msg.timestamp }}</span>
@@ -54,13 +83,25 @@ import { AuthService } from '../../core/services/auth.service';
         <!-- Typing indicator -->
         <div class="msg-row ai-row" *ngIf="isLoading">
           <div class="avatar ai-avatar">
-            <img src="nec_ai_avatar.png" alt="NEC AI" class="avatar-img"
-                 onerror="this.style.display='none'"/>
+            <img src="/nec_ai_avatar.png?v=2" alt="NEC AI" class="avatar-img"
+                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'"/>
+            <div class="avatar-fallback" style="display:none">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="8" r="4"/><path d="M6 20v-2a6 6 0 0 1 12 0v2"/>
+              </svg>
+            </div>
           </div>
           <div class="bubble ai-bubble typing">
             <span></span><span></span><span></span>
           </div>
         </div>
+      </div>
+
+      <!-- Quick reply suggestions -->
+      <div class="quick-chips" *ngIf="!isLoading && quickPrompts.length">
+        <button class="chip-btn" *ngFor="let q of quickPrompts" (click)="askQuick(q)">
+          {{ q }}
+        </button>
       </div>
 
       <!-- Input area -->
@@ -148,6 +189,26 @@ import { AuthService } from '../../core/services/auth.service';
       background: transparent; position: relative;
     }
 
+    /* Toolbar */
+    .chat-toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+      padding: 0.55rem 1rem; border-bottom: 1px solid rgba(99,102,241,0.1);
+      background: rgba(10,15,30,0.45);
+    }
+    .auto-lang-pill {
+      font-size: 0.72rem; font-weight: 600; color: #94a3b8;
+      background: rgba(30,27,75,0.55); border: 1px solid rgba(99,102,241,0.18);
+      border-radius: 99px; padding: 0.25rem 0.75rem;
+    }
+    .new-chat-btn {
+      display: flex; align-items: center; gap: 0.35rem;
+      font-size: 0.74rem; font-weight: 600; color: #a5b4fc;
+      background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.25);
+      border-radius: 0.5rem; padding: 0.3rem 0.65rem; cursor: pointer; transition: background 0.18s;
+    }
+    .new-chat-btn svg { width: 0.85rem; height: 0.85rem; }
+    .new-chat-btn:hover { background: rgba(99,102,241,0.22); }
+
     /* Messages */
     .messages-area {
       flex: 1; overflow-y: auto; padding: 1.25rem 1rem;
@@ -212,8 +273,36 @@ import { AuthService } from '../../core/services/auth.service';
       box-shadow: 0 0 0 2px #818cf8, 0 0 20px rgba(99,102,241,0.4);
     }
 
-    /* Source tags */
-    .source-tag { margin-top: 0.4rem; }
+    /* Source tags & bubble actions */
+    .bubble-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 0.5rem; margin-top: 0.45rem;
+    }
+    .source-tag { margin-top: 0; }
+    .msg-actions { display: flex; gap: 0.3rem; margin-left: auto; opacity: 0.75; }
+    .msg-action-btn {
+      width: 1.5rem; height: 1.5rem; border-radius: 0.4rem;
+      background: rgba(99,102,241,0.12); border: 1px solid rgba(99,102,241,0.2);
+      color: #a5b4fc; display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; padding: 0; transition: background 0.15s;
+    }
+    .msg-action-btn:hover { background: rgba(99,102,241,0.28); }
+    .msg-action-btn svg { width: 0.75rem; height: 0.75rem; }
+    .copied-check { font-size: 0.72rem; color: #34d399; font-weight: 800; }
+
+    /* Quick chips */
+    .quick-chips {
+      display: flex; gap: 0.45rem; padding: 0.45rem 1rem;
+      overflow-x: auto; border-top: 1px solid rgba(99,102,241,0.08);
+      background: rgba(10,15,30,0.4);
+    }
+    .quick-chips::-webkit-scrollbar { height: 3px; }
+    .chip-btn {
+      white-space: nowrap; font-size: 0.73rem; font-weight: 600; color: #a5b4fc;
+      background: rgba(30,27,75,0.65); border: 1px solid rgba(99,102,241,0.25);
+      border-radius: 99px; padding: 0.3rem 0.75rem; cursor: pointer; transition: all 0.18s;
+    }
+    .chip-btn:hover { background: rgba(99,102,241,0.22); border-color: #6366f1; color: white; }
     .tag {
       font-size: 0.62rem; font-weight: 700; letter-spacing: 0.07em;
       padding: 0.15rem 0.55rem; border-radius: 99px; text-transform: uppercase;
@@ -349,6 +438,40 @@ import { AuthService } from '../../core/services/auth.service';
       .icon-btn { width: 2.3rem !important; height: 2.3rem !important; }
       .text-input { padding: 0.6rem 0.8rem !important; font-size: 0.82rem !important; }
     }
+
+    /* Light Theme */
+    :host-context([data-theme="light"]) .chat-toolbar {
+      background: rgba(255,255,255,0.8); border-bottom-color: rgba(99,102,241,0.14);
+    }
+    :host-context([data-theme="light"]) .auto-lang-pill {
+      background: #eef2ff; color: #4f46e5; border-color: rgba(79,70,229,0.2);
+    }
+    :host-context([data-theme="light"]) .new-chat-btn {
+      background: #eef2ff; color: #4f46e5; border-color: rgba(79,70,229,0.25);
+    }
+    :host-context([data-theme="light"]) .ai-bubble {
+      background: #ffffff; border-color: rgba(99,102,241,0.2);
+      box-shadow: 0 2px 10px rgba(15,23,42,0.06);
+    }
+    :host-context([data-theme="light"]) .ai-bubble p { color: #0f172a; }
+    :host-context([data-theme="light"]) .timestamp { color: #64748b; }
+    :host-context([data-theme="light"]) .quick-chips {
+      background: rgba(255,255,255,0.75); border-top-color: rgba(99,102,241,0.12);
+    }
+    :host-context([data-theme="light"]) .chip-btn {
+      background: #ffffff; color: #4f46e5; border-color: rgba(79,70,229,0.25);
+    }
+    :host-context([data-theme="light"]) .chip-btn:hover { background: #4f46e5; color: white; }
+    :host-context([data-theme="light"]) .input-section {
+      background: rgba(255,255,255,0.88); border-top-color: rgba(99,102,241,0.14);
+    }
+    :host-context([data-theme="light"]) .text-input {
+      background: #f8fafc; color: #0f172a; border-color: rgba(99,102,241,0.25);
+    }
+    :host-context([data-theme="light"]) .text-input::placeholder { color: #94a3b8; }
+    :host-context([data-theme="light"]) .mute-btn {
+      background: #f1f5f9; color: #475569; border-color: rgba(99,102,241,0.2);
+    }
   `]
 })
 export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
@@ -362,22 +485,49 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   speechSupported = false;
   speechError  = '';
   speakingMsgId = '';
+  copiedId = '';
+  quickPrompts = [
+    'What B.Tech courses are available?',
+    'How much are the fees?',
+    'Does NEC offer scholarships?',
+    'Does NEC provide hostel facilities?',
+    'How do I contact admissions?'
+  ];
 
   private chatHistory: HistoryItem[] = [];
+  private sessionId: number | null = null;
   private shouldScroll = false;
   private welcomeTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private chatService: ChatService,
     private speechService: SpeechService,
-    private authService: AuthService
+    private authService: AuthService,
+    private sessionState: SessionStateService
   ) {}
 
   ngOnInit() {
     this.speechSupported = this.speechService.isSupported;
+    const saved = this.sessionState.get<{
+      messages: Message[];
+      chatHistory: HistoryItem[];
+      sessionId: number | null;
+      muted: boolean;
+    }>('chat');
+
+    if (saved && Array.isArray(saved.messages) && saved.messages.length > 0) {
+      this.messages = saved.messages;
+      this.chatHistory = saved.chatHistory || [];
+      this.sessionId = saved.sessionId ?? null;
+      this.muted = !!saved.muted;
+      this.shouldScroll = true;
+      return;
+    }
+
     const welcome = this.chatService.makeWelcomeMessage();
     this.messages   = [welcome];
     this.shouldScroll = true;
+    this.saveState();
     // Delay so voice loads; store ref so sendFaq() can cancel it
     this.welcomeTimer = setTimeout(() => {
       this.welcomeTimer = null;
@@ -410,21 +560,35 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     }
 
     this.speechError = '';
-    this.isListening = true; // set immediately for instant UI feedback
+    this.speechService.cancelSpeech();
 
+    if (this.speechService.isRecorderSupported) {
+      this.isListening = true;
+      this.speechService.startRecording(
+        (audioBlob) => {
+          this.isListening = false;
+          this.sendVoiceBlob(audioBlob);
+        },
+        () => { this.isListening = true; },
+        () => { this.isListening = false; },
+        (err) => {
+          this.isListening = false;
+          this.speechError = err;
+        }
+      );
+      return;
+    }
+
+    this.isListening = true;
     this.speechService.startListening(
-      // ✅ onResult — NgZone handled in service
       (transcript) => {
         this.isListening  = false;
         this.textInput    = transcript;
         this.shouldScroll = true;
         this.sendText();
       },
-      // onStart
       () => { this.isListening = true; },
-      // onEnd
       () => { this.isListening = false; },
-      // onError
       (err) => {
         this.isListening = false;
         this.speechError = err;
@@ -435,6 +599,40 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   toggleMute() {
     this.muted = !this.muted;
     if (this.muted) this.speechService.cancelSpeech();
+    this.saveState();
+  }
+
+  private sendVoiceBlob(audioBlob: Blob) {
+    if (this.isLoading) return;
+    this.isLoading = true;
+    this.shouldScroll = true;
+    const priorHistory = [...this.chatHistory];
+
+    this.chatService.sendVoiceAudio(audioBlob, priorHistory).subscribe({
+      next: (res) => {
+        this.isLoading = false;
+        this.shouldScroll = true;
+        const userMsg = this.addMessage('user', res.transcript);
+        this.chatHistory.push({ role: 'user', content: res.transcript });
+        const aiMsg = this.addMessage(
+          'assistant',
+          res.answer,
+          res.source as any,
+          res.matched_question,
+          res.matched_faq_id,
+          res.language
+        );
+        this.chatHistory.push({ role: 'model', content: res.answer });
+        this.saveState();
+        this.persistExchange(userMsg, aiMsg);
+        this.speakMsg(aiMsg);
+      },
+      error: (err) => {
+        this.isLoading = false;
+        this.shouldScroll = true;
+        this.speechError = err?.error?.detail || 'Could not process voice message. Please try again.';
+      }
+    });
   }
 
   sendText() {
@@ -445,15 +643,26 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.isLoading    = true;
     this.shouldScroll = true;
 
-    this.addMessage('user', text);
+    const priorHistory = [...this.chatHistory];
+    const userMsg = this.addMessage('user', text);
     this.chatHistory.push({ role: 'user', content: text });
+    this.saveState();
 
-    this.chatService.sendMessage(text, this.chatHistory).subscribe({
+    this.chatService.sendMessage(text, priorHistory, 'auto').subscribe({
       next: (res) => {
         this.isLoading    = false;
         this.shouldScroll = true;
-        const msg = this.addMessage('assistant', res.answer, res.source as any, res.matched_question);
+        const msg = this.addMessage(
+          'assistant',
+          res.answer,
+          res.source as any,
+          res.matched_question,
+          res.matched_faq_id,
+          res.language
+        );
         this.chatHistory.push({ role: 'model', content: res.answer });
+        this.saveState();
+        this.persistExchange(userMsg, msg);
         this.speakMsg(msg);
       },
       error: () => {
@@ -462,6 +671,7 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
         const msg = this.addMessage('assistant',
           "I'm having trouble connecting right now. Please check the backend is running and try again.",
           'fallback');
+        this.saveState();
         this.speakMsg(msg);
       }
     });
@@ -479,6 +689,42 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.sendText();
   }
 
+  askQuick(question: string) {
+    this.sendFaq(question);
+  }
+
+  resetChat() {
+    if (this.welcomeTimer) {
+      clearTimeout(this.welcomeTimer);
+      this.welcomeTimer = null;
+    }
+    this.speechService.cancelSpeech();
+    this.speechService.stopListening();
+    this.isLoading = false;
+    this.isListening = false;
+    this.speechError = '';
+    this.chatHistory = [];
+    this.sessionId = null;
+    this.messages = [this.chatService.makeWelcomeMessage()];
+    this.shouldScroll = true;
+    this.saveState();
+  }
+
+  replayMsg(msg: Message) {
+    this.speakingMsgId = msg.id;
+    this.speechService.speak(msg.text, false, 0.95, msg.language);
+    this.speechService.onSpeakingChange(speaking => {
+      if (!speaking) this.speakingMsgId = '';
+    });
+  }
+
+  copyMsg(msg: Message) {
+    navigator.clipboard?.writeText(msg.text).then(() => {
+      this.copiedId = msg.id;
+      setTimeout(() => { if (this.copiedId === msg.id) this.copiedId = ''; }, 1500);
+    }).catch(() => {});
+  }
+
   sourceLabel(source?: string): string {
     const map: Record<string, string> = {
       local:    '✓ FAQ',
@@ -492,22 +738,46 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     sender: 'user' | 'assistant',
     text: string,
     source?: Message['source'],
-    matchedQuestion?: string
+    matchedQuestion?: string,
+    matchedFaqId?: number,
+    language?: Message['language']
   ): Message {
     const msg: Message = {
       id: `msg-${Date.now()}-${Math.random().toString(36).slice(2)}`,
       sender, text,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      source, matchedQuestion
+      source, matchedQuestion, matchedFaqId, language
     };
     this.messages = [...this.messages, msg]; // trigger change detection
     return msg;
   }
 
+  private persistExchange(userMsg: Message, assistantMsg: Message) {
+    const user = this.authService.currentUser;
+    const isGuest = user ? user.isGuest : true;
+    const userId = user?.isGuest ? null : (user?.userId ?? null);
+    this.chatService.saveHistory(isGuest, [userMsg, assistantMsg], userId, this.sessionId).subscribe({
+      next: (res) => {
+        this.sessionId = res.session_id;
+        this.saveState();
+      },
+      error: () => {}
+    });
+  }
+
+  private saveState() {
+    this.sessionState.set('chat', {
+      messages: this.messages,
+      chatHistory: this.chatHistory,
+      sessionId: this.sessionId,
+      muted: this.muted
+    });
+  }
+
   private speakMsg(msg: Message) {
     if (this.muted) return;
     this.speakingMsgId = msg.id;
-    this.speechService.speak(msg.text, this.muted);
+    this.speechService.speak(msg.text, this.muted, 0.95, msg.language);
     this.speechService.onSpeakingChange(speaking => {
       if (!speaking) this.speakingMsgId = '';
     });

@@ -1,56 +1,29 @@
-import { Component, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
-import { NecLogoComponent } from '../../shared/components/nec-logo/nec-logo.component';
+import { ThemeService } from '../../core/services/theme.service';
 
 @Component({
   selector: 'app-auth',
   standalone: true,
-  imports: [CommonModule, FormsModule, NecLogoComponent],
+  imports: [CommonModule, FormsModule],
   template: `
     <div class="auth-screen">
-      <!-- Full-page hero bg -->
+      <!-- Full-page NEC gate background -->
       <div class="auth-hero-bg">
-        <img src="nec_hero_bg.png" alt="" class="hero-img" onerror="this.style.display='none'"/>
+        <img src="/nec_gate_bg.jpg?v=2" alt="Narasaraopeta Engineering College Gate" class="hero-img" onerror="this.style.display='none'"/>
         <div class="hero-overlay"></div>
       </div>
 
-      <!-- Left panel (campus image + info) -->
-      <div class="left-panel">
-        <div class="campus-img-wrap">
-          <img src="nec_campus.png" alt="NEC Campus" class="campus-img"
-               onerror="this.style.display='none'"/>
-          <div class="campus-overlay"></div>
-        </div>
-        <div class="left-content">
-          <app-nec-logo size="lg"></app-nec-logo>
-          <h2 class="panel-title">Narasaraopeta<br/>Engineering College</h2>
-          <p class="panel-sub">Your 24/7 AI-powered admissions guide — ask anything about courses, fees, eligibility, and campus life.</p>
-          <div class="panel-stats">
-            <div class="stat">
-              <span class="stat-num">2000+</span>
-              <span class="stat-label">Students</span>
-            </div>
-            <div class="stat">
-              <span class="stat-num">20+</span>
-              <span class="stat-label">Programs</span>
-            </div>
-            <div class="stat">
-              <span class="stat-num">NAAC A+</span>
-              <span class="stat-label">Accredited</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Right panel -->
-      <div class="right-panel">
+      <!-- Centered login container -->
+      <div class="center-panel">
+      <button class="auth-theme-btn" (click)="theme.toggle()" [title]="theme.isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode'">
+        {{ theme.isLight ? '🌙 Dark' : '☀️ Light' }}
+      </button>
       <div class="auth-card" [class.shake]="shaking">
-        <!-- Logo -->
         <div class="card-header">
-          <app-nec-logo size="md"></app-nec-logo>
           <h1 class="card-title">Welcome Back</h1>
           <p class="card-sub">Sign in to manage the AI assistant</p>
         </div>
@@ -128,55 +101,40 @@ import { NecLogoComponent } from '../../shared/components/nec-logo/nec-logo.comp
   `,
   styles: [`
     .auth-screen {
-      min-height: 100vh; height: 100vh;
-      display: flex; overflow: hidden; position: relative;
+      min-height: 100vh;
+      display: flex; align-items: flex-end; justify-content: center;
+      overflow-x: hidden; overflow-y: auto; position: relative;
     }
-    /* Hero bg */
-    .auth-hero-bg { position:fixed; inset:0; z-index:0; }
-    .auth-hero-bg .hero-img { width:100%; height:100%; object-fit:cover; opacity:0.25; }
+    /* Full-page gate background */
+    .auth-hero-bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
+    .auth-hero-bg .hero-img {
+      width: 100%; height: 112%; object-fit: cover; object-position: center top;
+      transform: translateY(-10%);
+      opacity: 0.95;
+    }
     .auth-hero-bg .hero-overlay {
-      position:absolute; inset:0;
-      background: radial-gradient(ellipse at 30% 50%, rgba(30,27,75,0.7) 0%, rgba(13,17,23,0.92) 70%);
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg,
+        rgba(13,17,23,0.04) 0%,
+        rgba(13,17,23,0.22) 48%,
+        rgba(13,17,23,0.58) 100%);
     }
-    /* Left panel */
-    .left-panel {
-      position: relative; z-index:1; width: 50%; display: flex;
-      flex-direction: column; overflow: hidden;
-    }
-    .campus-img-wrap { position:absolute; inset:0; }
-    .campus-img { width:100%; height:100%; object-fit:cover; }
-    .campus-overlay {
-      position:absolute; inset:0;
-      background: linear-gradient(135deg, rgba(13,17,23,0.75) 0%, rgba(30,27,75,0.6) 50%, rgba(13,17,23,0.85) 100%);
-    }
-    .left-content {
-      position:relative; z-index:2; padding:3rem 3rem;
-      display:flex; flex-direction:column; justify-content:center; height:100%;
-    }
-    .panel-title {
-      font-size: 2rem; font-weight: 900; color: white; line-height: 1.2;
-      margin: 1.25rem 0 0.75rem; text-shadow: 0 2px 20px rgba(0,0,0,0.5);
-    }
-    .panel-sub { font-size:0.9rem; color:#a5b4fc; line-height:1.7; max-width:340px; margin:0 0 2rem; }
-    .panel-stats { display:flex; gap:2rem; }
-    .stat { display:flex; flex-direction:column; gap:0.15rem; }
-    .stat-num { font-size:1.5rem; font-weight:800; color:white; }
-    .stat-label { font-size:0.7rem; color:#64748b; text-transform:uppercase; letter-spacing:0.1em; }
-    /* Right panel — fills remaining half */
-    .right-panel {
+    /* Centered panel positioned well below the gate arch title */
+    .center-panel {
       position: relative; z-index: 10;
-      width: 50%; display: flex;
-      align-items: center; justify-content: center;
-      padding: 2rem;
+      width: 100%; min-height: 100vh;
+      display: flex; align-items: flex-end; justify-content: center;
+      padding: clamp(240px, 38vh, 360px) 1.5rem 1.5rem;
     }
     .auth-card {
-      width: 100%; max-width: 420px;
-      background: rgba(15,23,42,0.88);
-      border: 1px solid rgba(99,102,241,0.22);
+      width: 100%; max-width: 400px;
+      background: rgba(15, 23, 42, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 1.5rem;
-      padding: 2.5rem;
-      backdrop-filter: blur(24px);
-      box-shadow: 0 25px 60px rgba(0,0,0,0.6), 0 0 0 1px rgba(99,102,241,0.1);
+      padding: 1.6rem 2rem;
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
     .auth-card.shake { animation: shake 0.5s ease; }
     @keyframes shake {
@@ -184,25 +142,24 @@ import { NecLogoComponent } from '../../shared/components/nec-logo/nec-logo.comp
       25%      { transform: translateX(-8px); }
       75%      { transform: translateX(8px); }
     }
-    .card-header { text-align: center; margin-bottom: 2rem; }
-    .card-header app-nec-logo { justify-content: center; margin-bottom: 1rem; }
-    .card-title  { font-size: 1.5rem; font-weight: 800; color: white; margin: 0.5rem 0 0.25rem; }
-    .card-sub    { font-size: 0.85rem; color: #64748b; margin: 0; }
-    .auth-form   { display: flex; flex-direction: column; gap: 1.25rem; }
-    .form-group  { display: flex; flex-direction: column; gap: 0.4rem; }
-    .form-group label { font-size: 0.8rem; font-weight: 600; color: #94a3b8; letter-spacing: 0.04em; }
+    .card-header { text-align: center; margin-bottom: 1.15rem; }
+    .card-title  { font-size: 1.4rem; font-weight: 800; color: white; margin: 0 0 0.2rem; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+    .card-sub    { font-size: 0.84rem; color: #e2e8f0; margin: 0; text-shadow: 0 1px 6px rgba(0,0,0,0.5); }
+    .auth-form   { display: flex; flex-direction: column; gap: 0.9rem; }
+    .form-group  { display: flex; flex-direction: column; gap: 0.35rem; }
+    .form-group label { font-size: 0.8rem; font-weight: 600; color: #f1f5f9; letter-spacing: 0.04em; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
     .input-wrap  { position: relative; }
-    .input-icon  { position: absolute; left: 0.9rem; top: 50%; transform: translateY(-50%); width: 1rem; height: 1rem; color: #4b5563; }
+    .input-icon  { position: absolute; left: 0.9rem; top: 50%; transform: translateY(-50%); width: 1rem; height: 1rem; color: #cbd5e1; }
     .input-wrap input {
-      width: 100%; padding: 0.75rem 0.9rem 0.75rem 2.5rem;
-      background: rgba(30,27,75,0.5);
-      border: 1px solid rgba(99,102,241,0.2);
+      width: 100%; padding: 0.7rem 0.9rem 0.7rem 2.5rem;
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 0.75rem; color: white; font-size: 0.9rem;
       transition: border-color 0.2s, box-shadow 0.2s;
       box-sizing: border-box;
     }
-    .input-wrap input:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,0.15); }
-    .input-wrap input::placeholder { color: #374151; }
+    .input-wrap input:focus { outline: none; border-color: #818cf8; box-shadow: 0 0 0 3px rgba(99,102,241,0.2); }
+    .input-wrap input::placeholder { color: #cbd5e1; opacity: 0.7; }
     .eye-btn { position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #4b5563; padding: 0; }
     .eye-btn svg { width: 1rem; height: 1rem; }
     .form-group.error .input-wrap input { border-color: #ef4444; }
@@ -237,37 +194,72 @@ import { NecLogoComponent } from '../../shared/components/nec-logo/nec-logo.comp
     .divider span { color: #4b5563; font-size: 0.75rem; }
     .btn-guest {
       width: 100%; padding: 0.8rem;
-      background: transparent;
-      border: 1px solid rgba(99,102,241,0.3);
+      background: rgba(15, 23, 42, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.28);
       border-radius: 0.75rem;
-      color: #a5b4fc; font-size: 0.9rem; font-weight: 600;
+      color: #f1f5f9; font-size: 0.9rem; font-weight: 600;
       cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem;
       transition: background 0.2s, border-color 0.2s;
     }
     .btn-guest svg { width: 1rem; height: 1rem; }
-    .btn-guest:hover:not(:disabled) { background: rgba(99,102,241,0.1); border-color: #6366f1; }
+    .btn-guest:hover:not(:disabled) { background: rgba(99,102,241,0.22); border-color: #818cf8; }
     .btn-guest:disabled { opacity: 0.5; cursor: not-allowed; }
-    .guest-note { text-align: center; font-size: 0.72rem; color: #374151; margin: 0.75rem 0 0; }
+    .guest-note { text-align: center; font-size: 0.72rem; color: #cbd5e1; margin: 0.75rem 0 0; }
 
     /* Responsiveness for smaller screens */
     @media (max-width: 768px) {
-      .left-panel { display: none !important; }
-      .right-panel { width: 100% !important; padding: 1rem; }
-      .auth-card { padding: 2rem 1.5rem; margin: auto; }
+      .center-panel { padding: 170px 1rem 1.5rem; }
+      .auth-card { padding: 1.5rem 1.25rem; }
+    }
+
+    .auth-theme-btn {
+      position: absolute; top: 1.25rem; right: 1.25rem; z-index: 20;
+      padding: 0.38rem 0.8rem; border-radius: 99px;
+      background: rgba(15,23,42,0.55); border: 1px solid rgba(255,255,255,0.25);
+      color: #f1f5f9; font-size: 0.75rem; font-weight: 700; cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+    :host-context([data-theme="light"]) .auth-hero-bg .hero-overlay {
+      background: linear-gradient(180deg,
+        rgba(248,250,252,0.02) 0%,
+        rgba(248,250,252,0.18) 50%,
+        rgba(15,23,42,0.32) 100%);
+    }
+    :host-context([data-theme="light"]) .auth-card {
+      background: rgba(255, 255, 255, 0.32);
+      border-color: rgba(255, 255, 255, 0.55);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      box-shadow: 0 20px 50px rgba(15,23,42,0.18);
+    }
+    :host-context([data-theme="light"]) .card-title { color: #0f172a; text-shadow: none; }
+    :host-context([data-theme="light"]) .card-sub { color: #1e293b; text-shadow: none; }
+    :host-context([data-theme="light"]) .form-group label { color: #0f172a; text-shadow: none; }
+    :host-context([data-theme="light"]) .input-wrap input {
+      background: rgba(255, 255, 255, 0.62); color: #0f172a; border-color: rgba(15,23,42,0.2);
+    }
+    :host-context([data-theme="light"]) .input-wrap input::placeholder { color: #475569; }
+    :host-context([data-theme="light"]) .input-icon { color: #475569; }
+    :host-context([data-theme="light"]) .btn-guest {
+      background: rgba(255,255,255,0.5); color: #1e1b4b; border-color: rgba(79,70,229,0.45);
+    }
+    :host-context([data-theme="light"]) .guest-note { color: #1e293b; }
+    :host-context([data-theme="light"]) .auth-theme-btn {
+      background: #ffffff; color: #4f46e5; border-color: rgba(79,70,229,0.25);
     }
   `]
 })
 export class AuthComponent {
-  email    = '';
+  email = '';
   password = '';
   showPass = false;
-  loading  = false;
-  shaking  = false;
+  loading = false;
+  shaking = false;
   loginError = '';
-  emailErr   = '';
-  passErr    = '';
+  emailErr = '';
+  passErr = '';
 
-  constructor(private auth: AuthService, private router: Router) {}
+  constructor(private auth: AuthService, private router: Router, public theme: ThemeService) { }
 
   validateEmail() {
     this.emailErr = this.email && !this.email.includes('@') ? 'Please enter a valid email.' : '';
@@ -277,7 +269,7 @@ export class AuthComponent {
     this.loginError = '';
     if (!this.email || !this.password) {
       this.emailErr = !this.email ? 'Email is required.' : '';
-      this.passErr  = !this.password ? 'Password is required.' : '';
+      this.passErr = !this.password ? 'Password is required.' : '';
       this.triggerShake();
       return;
     }

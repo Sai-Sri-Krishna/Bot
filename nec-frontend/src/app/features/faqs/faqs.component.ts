@@ -2,6 +2,7 @@ import { Component, OnInit, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FaqService, FaqEntry } from '../../core/services/faq.service';
+import { SessionStateService } from '../../core/services/session-state.service';
 
 @Component({
   selector: 'app-faqs',
@@ -151,6 +152,19 @@ import { FaqService, FaqEntry } from '../../core/services/faq.service';
     .empty-state { text-align: center; padding: 2.5rem 1rem; color: #4b5563; }
     .empty-state svg { width: 2rem; height: 2rem; margin: 0 auto 0.75rem; display: block; opacity: 0.4; }
     .empty-state p { font-size: 0.85rem; }
+
+    /* Light Theme */
+    :host-context([data-theme="light"]) .faq-header h2 { color: #0f172a; }
+    :host-context([data-theme="light"]) .faq-header p  { color: #475569; }
+    :host-context([data-theme="light"]) .search-input {
+      background: #ffffff; color: #0f172a; border-color: rgba(99,102,241,0.25);
+    }
+    :host-context([data-theme="light"]) .cat-name { color: #4f46e5; }
+    :host-context([data-theme="light"]) .faq-item {
+      background: #ffffff; border-color: rgba(99,102,241,0.18);
+    }
+    :host-context([data-theme="light"]) .faq-question { color: #0f172a; }
+    :host-context([data-theme="light"]) .faq-answer p { color: #334155; }
   `]
 })
 export class FaqsComponent implements OnInit {
@@ -168,18 +182,28 @@ export class FaqsComponent implements OnInit {
     return [...new Set(this.filteredFaqs.map(f => f.category))];
   }
 
-  constructor(private faqService: FaqService) {}
+  constructor(private faqService: FaqService, private sessionState: SessionStateService) {}
 
-  ngOnInit() { this.load(); }
+  ngOnInit() {
+    const saved = this.sessionState.get<{ searchTerm: string; expandedId: number | null }>('faqs');
+    if (saved) {
+      this.searchTerm = saved.searchTerm || '';
+      this.expandedId = saved.expandedId ?? null;
+    }
+    this.load();
+  }
 
   load() {
     this.loading = true; this.error = '';
     this.faqService.getAll().subscribe({
       next: (data) => {
         this.faqs = data;
-        this.filteredFaqs = data;
-        // Open first category by default
-        if (data.length) this.openCategories.add(data[0].category);
+        if (this.searchTerm) {
+          this.filterFaqs();
+        } else {
+          this.filteredFaqs = data;
+          if (data.length) this.openCategories.add(data[0].category);
+        }
         this.loading = false;
       },
       error: () => { this.error = 'Could not load FAQs. Check that the backend is running.'; this.loading = false; }
@@ -196,6 +220,7 @@ export class FaqsComponent implements OnInit {
 
   toggleExpand(id: number) {
     this.expandedId = this.expandedId === id ? null : id;
+    this.sessionState.set('faqs', { searchTerm: this.searchTerm, expandedId: this.expandedId });
   }
 
   askQuestion(question: string) {
@@ -210,5 +235,6 @@ export class FaqsComponent implements OnInit {
       f.aliases.some(a => a.toLowerCase().includes(term))
     );
     this.openCategories = new Set(this.categories);
+    this.sessionState.set('faqs', { searchTerm: this.searchTerm, expandedId: this.expandedId });
   }
 }

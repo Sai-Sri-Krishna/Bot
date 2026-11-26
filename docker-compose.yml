@@ -1,0 +1,61 @@
+# ==============================================================================
+# NEC AI Voice Assistant — Full-Stack Docker Compose
+# Usage:
+#   GEMINI_API_KEY=your_key docker compose up --build
+# ==============================================================================
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: nec_ai_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-Password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - nec_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d nec_ai_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend-spring:
+    build: ./nec-backend-spring
+    environment:
+      SERVER_PORT: 8081
+      DB_URL: jdbc:postgresql://postgres:5432/nec_ai_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: ${DB_PASSWORD:-Password}
+      JWT_SECRET: ${JWT_SECRET:-bXktc3VwZXItc2VjcmV0LWtleS1mb3ItbmVjLWFpLXZvaWNlLWFzc2lzdGFudC0yMDI2LXNlY3VyZQ==}
+      CORS_ORIGINS: http://localhost:4200,http://localhost
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  backend-ai:
+    build: ./nec-backend-ai
+    environment:
+      DB_URL: postgresql://postgres:${DB_PASSWORD:-Password}@postgres:5432/nec_ai_db
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      CORS_ORIGINS: http://localhost:4200,http://localhost
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build: ./nec-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend-spring
+      - backend-ai
+
+volumes:
+  nec_pg_data:
+

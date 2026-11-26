@@ -4,5 +4,6 @@ public record AuthResponse(
     String token,
     String role,
     String name,
-    String email
+    String email,
+    Long userId
 ) {}

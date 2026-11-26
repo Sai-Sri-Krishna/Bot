@@ -26,18 +26,18 @@ public class AuthService {
         User user = (User) auth.getPrincipal();
         String token = jwtService.generateToken(user.getEmail(), user.getRole());
 
-        return new AuthResponse(token, user.getRole(), user.getName(), user.getEmail());
+        return new AuthResponse(token, user.getRole(), user.getName(), user.getEmail(), user.getId());
     }
 
     public AuthResponse guestLogin() {
         String token = jwtService.generateGuestToken();
-        return new AuthResponse(token, "GUEST", "Guest User", "guest@nec.local");
+        return new AuthResponse(token, "GUEST", "Guest User", "guest@nec.local", null);
     }
 
     public AuthResponse me(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
         String token = jwtService.generateToken(user.getEmail(), user.getRole());
-        return new AuthResponse(token, user.getRole(), user.getName(), user.getEmail());
+        return new AuthResponse(token, user.getRole(), user.getName(), user.getEmail(), user.getId());
     }
 }

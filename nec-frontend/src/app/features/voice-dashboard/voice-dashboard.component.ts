@@ -1,7 +1,9 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { SpeechService } from '../../core/services/speech.service';
-import { ChatService } from '../../core/services/chat.service';
+import { ChatService, HistoryItem } from '../../core/services/chat.service';
+import { AuthService } from '../../core/services/auth.service';
+import { SessionStateService } from '../../core/services/session-state.service';
 
 type VoiceState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'error';
 
@@ -14,7 +16,7 @@ type VoiceState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'error';
       <!-- Info / Intro -->
       <div class="info-header">
         <h2>Voice-Only Assistant</h2>
-        <p>Talk directly with the NEC AI Guide. Responses will be spoken back to you in voice only.</p>
+        <p>Speak naturally in English, Telugu, Hindi, or Japanese — the assistant detects your language and replies in voice automatically.</p>
       </div>
 
       <!-- Main Visualizer Area -->
@@ -64,6 +66,10 @@ type VoiceState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'error';
           <p class="transcript-box" *ngIf="transcript">
             <span class="bubble-speech">"{{ transcript }}"</span>
           </p>
+          <div class="reply-preview" *ngIf="lastReply">
+            <span class="reply-badge" [class]="'badge-' + lastSource">{{ lastSource === 'local' ? '✓ FAQ' : (lastSource === 'gemini' ? '✦ AI' : '⚡ Offline') }}</span>
+            <p>{{ lastReply }}</p>
+          </div>
           <p class="error-box" *ngIf="state === 'error' && errorMessage">
             ⚠️ {{ errorMessage }}
           </p>
@@ -72,14 +78,19 @@ type VoiceState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'error';
 
       <!-- Quick Action Controls -->
       <div class="dashboard-controls">
+        <button class="ctrl-btn handsfree-btn" [class.active]="handsFree" (click)="toggleHandsFree()">
+          <span class="icon">🔁</span>
+          {{ handsFree ? 'Hands-Free: ON' : 'Hands-Free: OFF' }}
+        </button>
+
         <button class="ctrl-btn mute-btn" [class.muted]="muted" (click)="toggleMute()">
           <span class="icon">{{ muted ? '🔇' : '🔊' }}</span>
           {{ muted ? 'Muted' : 'Voice Enabled' }}
         </button>
 
-        <button class="ctrl-btn reset-btn" (click)="resetAll()" [disabled]="state === 'idle'">
+        <button class="ctrl-btn reset-btn" (click)="resetAll()" [disabled]="state === 'idle' && !chatHistory.length && !transcript">
           <span class="icon">🔄</span>
-          Reset State
+          New Voice Chat
         </button>
       </div>
     </div>
@@ -91,7 +102,7 @@ type VoiceState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'error';
       background: transparent; overflow: hidden;
     }
 
-    .info-header { text-align: center; max-width: 460px; margin-bottom: 1rem; }
+    .info-header { text-align: center; max-width: 520px; margin-bottom: 1rem; }
     .info-header h2 { font-size: 1.25rem; font-weight: 800; color: white; margin: 0 0 0.4rem; }
     .info-header p  { font-size: 0.85rem; color: #64748b; line-height: 1.5; margin: 0; }
 
@@ -192,7 +203,7 @@ type VoiceState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'error';
     .bar:nth-child(even) { animation-delay: 0.25s !important; }
 
     /* Status text boxes */
-    .status-box { text-align: center; min-height: 90px; max-width: 320px; z-index: 10; }
+    .status-box { text-align: center; min-height: 90px; max-width: 480px; z-index: 10; }
     .status-label {
       font-size: 0.85rem; font-weight: 800; letter-spacing: 0.08em;
       text-transform: uppercase; color: #475569; transition: color 0.3s;
@@ -207,12 +218,25 @@ type VoiceState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'error';
       font-size: 0.85rem; line-height: 1.5; color: #94a3b8;
       font-style: italic; display: inline-block; padding: 0 1rem;
     }
+    .reply-preview {
+      margin-top: 0.75rem; padding: 0.7rem 0.9rem; border-radius: 0.75rem;
+      background: rgba(15,23,42,0.72); border: 1px solid rgba(99,102,241,0.2);
+      text-align: left; max-height: 130px; overflow-y: auto; animation: fade-in 0.3s ease;
+    }
+    .reply-preview p { margin: 0.3rem 0 0; font-size: 0.8rem; line-height: 1.5; color: #cbd5e1; }
+    .reply-badge {
+      font-size: 0.62rem; font-weight: 700; padding: 0.12rem 0.5rem; border-radius: 99px;
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .badge-local { background: rgba(16,185,129,0.15); color: #34d399; }
+    .badge-gemini { background: rgba(99,102,241,0.15); color: #818cf8; }
+    .badge-fallback { background: rgba(245,158,11,0.15); color: #fbbf24; }
     @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
     .error-box { margin-top: 0.6rem; font-size: 0.78rem; color: #f87171; }
 
     /* Controls */
     .dashboard-controls {
-      display: flex; gap: 0.75rem; width: 100%; justify-content: center;
+      display: flex; gap: 0.75rem; width: 100%; justify-content: center; flex-wrap: wrap;
       margin-top: 1rem;
     }
     .ctrl-btn {
@@ -226,20 +250,52 @@ type VoiceState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'error';
       background: rgba(99,102,241,0.12); color: white; border-color: rgba(99,102,241,0.3);
     }
     .ctrl-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .handsfree-btn.active {
+      color: #34d399; border-color: rgba(16,185,129,0.35); background: rgba(16,185,129,0.1);
+    }
     .mute-btn.muted {
       color: #fbbf24; border-color: rgba(245,158,11,0.3);
       background: rgba(245,158,11,0.06);
     }
     .ctrl-btn .icon { font-size: 0.95rem; }
+
+    /* Light Theme */
+    :host-context([data-theme="light"]) .info-header h2 { color: #0f172a; }
+    :host-context([data-theme="light"]) .info-header p  { color: #475569; }
+    :host-context([data-theme="light"]) .voice-btn {
+      background: linear-gradient(135deg, #e0e7ff 0%, #ffffff 100%);
+      box-shadow: 0 10px 25px rgba(79,70,229,0.18), 0 0 0 1px rgba(99,102,241,0.25);
+    }
+    :host-context([data-theme="light"]) .voice-btn-inner { background: #ffffff; }
+    :host-context([data-theme="light"]) .voice-btn-inner svg { color: #4f46e5; }
+    :host-context([data-theme="light"]) .bubble-speech { color: #334155; }
+    :host-context([data-theme="light"]) .reply-preview {
+      background: #ffffff; border-color: rgba(99,102,241,0.2);
+      box-shadow: 0 4px 14px rgba(15,23,42,0.06);
+    }
+    :host-context([data-theme="light"]) .reply-preview p { color: #1e293b; }
+    :host-context([data-theme="light"]) .ctrl-btn {
+      background: #ffffff; color: #334155; border-color: rgba(99,102,241,0.25);
+    }
+    :host-context([data-theme="light"]) .ctrl-btn:hover:not(:disabled) {
+      background: #eef2ff; color: #4f46e5;
+    }
   `]
 })
-export class VoiceDashboardComponent implements OnDestroy {
+export class VoiceDashboardComponent implements OnInit, OnDestroy {
   state: VoiceState = 'idle';
   transcript = '';
+  lastReply = '';
+  lastSource = '';
   errorMessage = '';
   muted = false;
+  handsFree = false;
   micSupported = false;
   bars = Array(15).fill(0);
+  chatHistory: HistoryItem[] = [];
+  private sessionId: number | null = null;
+  private speakingInterval: ReturnType<typeof setInterval> | null = null;
+  private handsFreeTimer: ReturnType<typeof setTimeout> | null = null;
 
   get statusText(): string {
     const map: Record<VoiceState, string> = {
@@ -254,14 +310,47 @@ export class VoiceDashboardComponent implements OnDestroy {
 
   constructor(
     private speech: SpeechService,
-    private chat: ChatService
+    private chat: ChatService,
+    private auth: AuthService,
+    private sessionState: SessionStateService
   ) {
     this.micSupported = this.speech.isSupported;
   }
 
+  ngOnInit() {
+    const saved = this.sessionState.get<{
+      transcript: string;
+      lastReply: string;
+      lastSource: string;
+      muted: boolean;
+      handsFree: boolean;
+      chatHistory: HistoryItem[];
+      sessionId: number | null;
+    }>('voice');
+    if (saved) {
+      this.transcript = saved.transcript || '';
+      this.lastReply = saved.lastReply || '';
+      this.lastSource = saved.lastSource || '';
+      this.muted = !!saved.muted;
+      this.handsFree = !!saved.handsFree;
+      this.chatHistory = saved.chatHistory || [];
+      this.sessionId = saved.sessionId ?? null;
+    }
+  }
+
   ngOnDestroy() {
+    this.clearTimers();
     this.speech.cancelSpeech();
     this.speech.stopListening();
+  }
+
+  toggleHandsFree() {
+    this.handsFree = !this.handsFree;
+    if (!this.handsFree && this.handsFreeTimer) {
+      clearTimeout(this.handsFreeTimer);
+      this.handsFreeTimer = null;
+    }
+    this.saveState();
   }
 
   onMicClick() {
@@ -271,28 +360,43 @@ export class VoiceDashboardComponent implements OnDestroy {
       return;
     }
 
+    this.clearTimers();
     this.speech.cancelSpeech();
     this.errorMessage = '';
     this.transcript = '';
-    this.state = 'listening';
 
+    if (this.speech.isRecorderSupported) {
+      this.state = 'listening';
+      this.speech.startRecording(
+        (audioBlob) => {
+          this.sendVoiceBlob(audioBlob);
+        },
+        () => { this.state = 'listening'; },
+        () => {
+          if (this.state === 'listening') {
+            this.state = 'thinking';
+          }
+        },
+        (err) => {
+          this.state = 'error';
+          this.errorMessage = err;
+        }
+      );
+      return;
+    }
+
+    this.state = 'listening';
     this.speech.startListening(
-      // onResult
       (heardText) => {
         this.transcript = heardText;
         this.fetchAnswer(heardText);
       },
-      // onStart
-      () => {
-        this.state = 'listening';
-      },
-      // onEnd
+      () => { this.state = 'listening'; },
       () => {
         if (this.state === 'listening') {
           this.state = 'idle';
         }
       },
-      // onError
       (err) => {
         this.state = 'error';
         this.errorMessage = err;
@@ -300,19 +404,29 @@ export class VoiceDashboardComponent implements OnDestroy {
     );
   }
 
+  private sendVoiceBlob(audioBlob: Blob) {
+    this.state = 'thinking';
+    const priorHistory = [...this.chatHistory];
+
+    this.chat.sendVoiceAudio(audioBlob, priorHistory).subscribe({
+      next: (res) => {
+        this.transcript = res.transcript;
+        this.handleAssistantReply(res.transcript, res.answer, res.source, res.matched_faq_id, res.language);
+      },
+      error: (err) => {
+        this.state = 'error';
+        this.errorMessage = err?.error?.detail || 'Could not process voice input. Please try again.';
+      }
+    });
+  }
+
   fetchAnswer(query: string) {
     this.state = 'thinking';
+    const priorHistory = [...this.chatHistory];
 
-    // Simple single-query history (voice dashboard acts stateless, voice-only)
-    this.chat.sendMessage(query, [{ role: 'user', content: query }]).subscribe({
+    this.chat.sendMessage(query, priorHistory, 'auto').subscribe({
       next: (res) => {
-        this.state = 'speaking';
-        this.speech.speak(res.answer, this.muted);
-        this.speech.onSpeakingChange((speaking) => {
-          if (!speaking && this.state === 'speaking') {
-            this.state = 'idle';
-          }
-        });
+        this.handleAssistantReply(query, res.answer, res.source, res.matched_faq_id, res.language);
       },
       error: () => {
         this.state = 'error';
@@ -321,21 +435,111 @@ export class VoiceDashboardComponent implements OnDestroy {
     });
   }
 
+  private handleAssistantReply(
+    query: string,
+    answer: string,
+    source: string,
+    matchedFaqId?: number,
+    language?: string
+  ) {
+    this.chatHistory.push({ role: 'user', content: query });
+    this.chatHistory.push({ role: 'model', content: answer });
+    this.lastReply = answer;
+    this.lastSource = source;
+    this.saveState();
+
+    const user = this.auth.currentUser;
+    const isGuest = user ? user.isGuest : true;
+    const userId = user?.isGuest ? null : (user?.userId ?? null);
+    this.chat.saveHistory(
+      isGuest,
+      [
+        { sender: 'user', text: query },
+        {
+          sender: 'assistant',
+          text: answer,
+          source: source as any,
+          matchedFaqId
+        }
+      ],
+      userId,
+      this.sessionId
+    ).subscribe({
+      next: (saved) => {
+        this.sessionId = saved.session_id;
+        this.saveState();
+      },
+      error: () => {}
+    });
+
+    if (this.muted) {
+      this.state = 'idle';
+      return;
+    }
+
+    this.state = 'speaking';
+    this.speech.speak(answer, this.muted, 0.95, language);
+    this.speakingInterval = this.speech.onSpeakingChange((speaking) => {
+      if (!speaking && this.state === 'speaking') {
+        this.state = 'idle';
+        if (this.handsFree && this.micSupported) {
+          this.handsFreeTimer = setTimeout(() => {
+            if (this.handsFree && this.state === 'idle') {
+              this.onMicClick();
+            }
+          }, 450);
+        }
+      }
+    });
+  }
+
   toggleMute() {
     this.muted = !this.muted;
     if (this.muted) {
+      this.clearTimers();
       this.speech.cancelSpeech();
       if (this.state === 'speaking') {
         this.state = 'idle';
       }
     }
+    this.saveState();
   }
 
   resetAll() {
+    this.clearTimers();
+    this.handsFree = false;
     this.speech.cancelSpeech();
     this.speech.stopListening();
     this.state = 'idle';
     this.transcript = '';
+    this.lastReply = '';
+    this.lastSource = '';
     this.errorMessage = '';
+    this.chatHistory = [];
+    this.sessionId = null;
+    this.sessionState.remove('voice');
+  }
+
+  private saveState() {
+    this.sessionState.set('voice', {
+      transcript: this.transcript,
+      lastReply: this.lastReply,
+      lastSource: this.lastSource,
+      muted: this.muted,
+      handsFree: this.handsFree,
+      chatHistory: this.chatHistory,
+      sessionId: this.sessionId
+    });
+  }
+
+  private clearTimers() {
+    if (this.speakingInterval) {
+      clearInterval(this.speakingInterval);
+      this.speakingInterval = null;
+    }
+    if (this.handsFreeTimer) {
+      clearTimeout(this.handsFreeTimer);
+      this.handsFreeTimer = null;
+    }
   }
 }

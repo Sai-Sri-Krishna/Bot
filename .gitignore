@@ -35,6 +35,7 @@ bazel-out/
 **/.venv/
 **/venv/
 **/.env
+**/.env.local
 
 # Java / Maven / Spring Boot
 **/target/
@@ -48,4 +49,7 @@ bin/
 dependency-reduced-pom.xml
 
 # Exclude FastAPI backend as requested (only pushing Spring Boot and Angular)
-nec-backend-ai/
+
+.neon
+node_modules/
+.env.local

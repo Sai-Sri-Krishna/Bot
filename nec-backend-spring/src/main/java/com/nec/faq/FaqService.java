@@ -6,8 +6,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -16,6 +19,9 @@ import java.util.stream.Collectors;
 public class FaqService {
 
     private final FaqRepository faqRepository;
+
+    public record BulkImportResult(int importedCount, int skippedCount, List<FaqDto> imported) {}
+    public record BulkDeleteResult(int deletedCount) {}
 
     public List<FaqDto> getAll() {
         return faqRepository.findAllOrderedByCategoryAndId()
@@ -74,6 +80,59 @@ public class FaqService {
             throw new NoSuchElementException("FAQ not found: " + id);
         }
         faqRepository.deleteById(id);
+    }
+
+    @Transactional
+    public BulkDeleteResult deleteBulk(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new BulkDeleteResult(0);
+        }
+        List<Long> cleanIds = ids.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (cleanIds.isEmpty()) {
+            return new BulkDeleteResult(0);
+        }
+        List<FaqEntry> existing = faqRepository.findAllById(cleanIds);
+        if (existing.isEmpty()) {
+            return new BulkDeleteResult(0);
+        }
+        faqRepository.deleteAllByIdInBatch(existing.stream().map(FaqEntry::getId).toList());
+        return new BulkDeleteResult(existing.size());
+    }
+
+    @Transactional
+    public BulkImportResult importBulk(List<FaqRequest> requests) {
+        Set<String> existingQuestions = faqRepository.findAll().stream()
+                .map(f -> f.getQuestion().trim().toLowerCase())
+                .collect(Collectors.toSet());
+
+        List<FaqDto> imported = new ArrayList<>();
+        int skipped = 0;
+
+        for (FaqRequest req : requests) {
+            if (req.question() == null || req.question().isBlank()
+                    || req.answer() == null || req.answer().isBlank()) {
+                skipped++;
+                continue;
+            }
+            String key = req.question().trim().toLowerCase();
+            if (existingQuestions.contains(key)) {
+                skipped++;
+                continue;
+            }
+            FaqRequest cleanReq = new FaqRequest(
+                    req.question().trim(),
+                    req.answer().trim(),
+                    (req.category() == null || req.category().isBlank()) ? "Admissions" : req.category().trim(),
+                    req.aliases()
+            );
+            imported.add(create(cleanReq));
+            existingQuestions.add(key);
+        }
+
+        return new BulkImportResult(imported.size(), skipped, imported);
     }
 
     private FaqDto toDto(FaqEntry entry) {

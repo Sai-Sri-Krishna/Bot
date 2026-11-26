@@ -15,6 +15,8 @@ RUN mvn package -DskipTests -q
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
 COPY --from=build /app/target/nec-backend-spring-1.0.0.jar app.jar
+ENV SERVER_PORT=8080
+ENV JAVA_TOOL_OPTIONS="-Xmx320m -Xms128m"
 EXPOSE 8080
 
 # Run with environment variables

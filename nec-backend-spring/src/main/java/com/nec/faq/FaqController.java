@@ -36,6 +36,21 @@ public class FaqController {
         return ResponseEntity.status(HttpStatus.CREATED).body(faqService.create(request));
     }
 
+    public record BulkDeleteRequest(List<Long> ids) {}
+
+    @PostMapping("/import")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<FaqService.BulkImportResult> importBulk(@RequestBody List<@Valid FaqRequest> requests) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(faqService.importBulk(requests));
+    }
+
+    @PostMapping("/bulk-delete")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<FaqService.BulkDeleteResult> deleteBulk(@RequestBody BulkDeleteRequest request) {
+        List<Long> ids = request == null ? List.of() : request.ids();
+        return ResponseEntity.ok(faqService.deleteBulk(ids));
+    }
+
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<FaqDto> update(@PathVariable Long id,
